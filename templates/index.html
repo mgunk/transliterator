@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Транслитератор</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; }
+        .container { max-width: 600px; margin: 0 auto; }
+        input { width: 100%; padding: 10px; margin: 10px 0; box-sizing: border-box; }
+        label { font-weight: bold; }
+        #translit { background-color: #f5f5f5; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Транслитератор текста</h1>
+
+        <div>
+            <label>Русский текст:</label><br>
+            <input type="text" id="russian" placeholder="Введите текст на русском...">
+        </div>
+
+        <br>
+
+        <div>
+            <label>Транслитерация:</label><br>
+            <input type="text" id="translit" readonly placeholder="Результат транслитерации...">
+        </div>
+
+        <script>
+        let timeout = null;
+
+        function updateTranslit() {
+            var russianText = $('#russian').val();
+
+            // Если поле очистили, очищаем второе
+            if (russianText.trim() === '') {
+                $('#translit').val('');
+                return;
+            }
+
+            // Защита от спама: ждем 300мс пока пользователь не перестанет печатать
+            clearTimeout(timeout);
+
+            timeout = setTimeout(function() {
+                $.ajax({
+                    url: '/api',
+                    type: 'POST',
+                    contentType: 'application/json', // Говорим Flask'у, что шлем JSON
+                    data: JSON.stringify({ data: russianText }), // Оборачиваем данные
+                    success: function(response) {
+                        if (response.status === 'success') {
+                            $('#translit').val(response.data);
+                        } else {
+                            console.error('Error:', response.message);
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        console.error('Request failed:', error);
+                    }
+                });
+            }, 300);
+        }
+
+        // Обновляем транслитерацию при вводе текста
+        $('#russian').on('input', updateTranslit);
+        </script>
+    </div>
+</body>
+</html>
